@@ -1,0 +1,19 @@
+{
+  "name": "meeting-room-booking-backend",
+  "version": "1.0.0",
+  "description": "会议室预约管理系统后端服务",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": ["meeting-room", "booking", "nodejs"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "uuid": "^9.0.0",
+    "dayjs": "^1.11.10"
+  }
+}
