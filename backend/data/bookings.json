@@ -1,0 +1,14 @@
+[
+  {
+    "id": "booking-799be240-683a-4c95-a8cd-2d34da354991",
+    "title": "1",
+    "organizer": "1",
+    "roomId": "room-1",
+    "startTime": "2026-05-02T01:07:00.000Z",
+    "endTime": "2026-05-02T02:07:00.000Z",
+    "attendees": 10,
+    "description": "1111",
+    "status": "active",
+    "createdAt": "2026-05-01T17:08:15.404Z"
+  }
+]
