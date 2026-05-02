@@ -11,7 +11,7 @@
       </el-button>
     </div>
 
-    <el-row :gutter="20" class="mb-24">
+    <el-row :gutter="24" class="mb-24">
       <el-col :span="18">
         <el-card>
           <template #header>
@@ -48,66 +48,60 @@
                 >
                   <div class="room-header">
                     <div class="room-name">{{ room.name }}</div>
-                    <el-tag :type="getRoomCapacityTagType(room.capacity)">
+                    <el-tag :type="getRoomCapacityTagType(room.capacity)" class="capacity-tag">
                       {{ room.capacity }}人
                     </el-tag>
                   </div>
-                  <div class="room-location">
-                    <el-icon><Location /></el-icon>
-                    {{ room.location }}
+                  
+                  <div class="room-location-row">
+                    <el-icon class="location-icon"><Location /></el-icon>
+                    <span class="room-location">{{ room.location }}</span>
                   </div>
+                  
                   <div class="room-description">{{ room.description }}</div>
+                  
                   <div class="room-equipment">
                     <el-tag 
-                      v-for="(equip, idx) in room.equipment.slice(0, 3)" 
+                      v-for="(equip, idx) in room.equipment" 
                       :key="idx"
                       size="small"
                       type="info"
                       effect="plain"
+                      class="equipment-tag"
                     >
                       {{ equip }}
                     </el-tag>
-                    <el-tag 
-                      v-if="room.equipment.length > 3"
-                      size="small"
-                      type="info"
-                      effect="plain"
-                    >
-                      +{{ room.equipment.length - 3 }}
-                    </el-tag>
                   </div>
                   
-                  <div class="room-slots-preview" v-if="roomSlots[room.id]">
-                    <div class="slots-title">今日时间段 ({{ selectedDate }})</div>
+                  <div class="room-slots-preview" v-if="roomSlots[room.id]?.slots?.length">
+                    <div class="slots-title">
+                      <el-icon><Clock /></el-icon>
+                      今日时间段 ({{ selectedDate }})
+                    </div>
                     <div class="slots-container">
-                      <template v-if="roomSlots[room.id]?.slots?.length">
-                        <div 
-                          v-for="(slot, idx) in roomSlots[room.id].slots.slice(0, 3)" 
-                          :key="idx"
-                          class="slot-item"
-                          :class="slot.type"
-                        >
-                          <span class="slot-time">{{ slot.startTime }} - {{ slot.endTime }}</span>
-                          <el-tag :type="slot.type === 'available' ? 'success' : 'danger'" size="small">
-                            {{ slot.type === 'available' ? '空闲' : '占用' }}
-                          </el-tag>
-                        </div>
-                        <div v-if="roomSlots[room.id].slots.length > 3" class="more-slots">
-                          还有 {{ roomSlots[room.id].slots.length - 3 }} 个时间段...
-                        </div>
-                      </template>
-                      <div v-else class="no-slots">
-                        暂无时间段数据
+                      <div 
+                        v-for="(slot, idx) in roomSlots[room.id].slots.slice(0, 3)" 
+                        :key="idx"
+                        class="slot-item"
+                        :class="slot.type"
+                      >
+                        <span class="slot-time">{{ slot.startTime }} - {{ slot.endTime }}</span>
+                        <el-tag :type="slot.type === 'available' ? 'success' : 'danger'" size="small" effect="plain">
+                          {{ slot.type === 'available' ? '空闲' : '占用' }}
+                        </el-tag>
+                      </div>
+                      <div v-if="roomSlots[room.id].slots.length > 3" class="more-slots">
+                        还有 {{ roomSlots[room.id].slots.length - 3 }} 个时间段...
                       </div>
                     </div>
                   </div>
 
                   <div class="room-actions">
-                    <el-button type="primary" size="small" @click.stop="quickBooking(room)">
+                    <el-button type="primary" size="default" @click.stop="quickBooking(room)">
                       <el-icon><Calendar /></el-icon>
                       立即预约
                     </el-button>
-                    <el-button size="small" @click.stop="viewRoomDetails(room)">
+                    <el-button size="default" @click.stop="viewRoomDetails(room)">
                       <el-icon><View /></el-icon>
                       查看详情
                     </el-button>
@@ -120,14 +114,17 @@
       </el-col>
 
       <el-col :span="6">
-        <el-card v-if="selectedRoom">
+        <el-card v-if="selectedRoom" class="side-card">
           <template #header>
-            <div class="flex-between">
-              <span>{{ selectedRoom.name }} - 时间段详情</span>
+            <div class="side-header">
+              <span class="side-title">{{ selectedRoom.name }}</span>
+              <el-tag :type="getRoomCapacityTagType(selectedRoom.capacity)">
+                {{ selectedRoom.capacity }}人
+              </el-tag>
             </div>
           </template>
           
-          <div class="room-detail-info mb-16">
+          <div class="room-detail-info mb-24">
             <div class="detail-item">
               <span class="detail-label">位置</span>
               <span class="detail-value">{{ selectedRoom.location }}</span>
@@ -140,6 +137,7 @@
 
           <div class="slots-detail">
             <div class="slots-header">
+              <span class="slots-header-title">时间段详情</span>
               <el-date-picker
                 v-model="selectedDate"
                 type="date"
@@ -161,7 +159,7 @@
               >
                 <div class="slot-detail-header">
                   <span class="slot-time">{{ slot.startTime }} - {{ slot.endTime }}</span>
-                  <el-tag :type="slot.type === 'available' ? 'success' : 'danger'" size="small">
+                  <el-tag :type="slot.type === 'available' ? 'success' : 'danger'" size="small" effect="plain">
                     {{ slot.type === 'available' ? '空闲' : '占用' }}
                   </el-tag>
                 </div>
@@ -177,14 +175,14 @@
               </div>
               
               <div v-if="currentRoomSlots.length === 0" class="no-slots-detail">
-                <el-empty description="该日期暂无时间段数据" />
+                <el-empty description="该日期暂无时间段数据" :image-size="60" />
               </div>
             </div>
           </div>
         </el-card>
 
-        <el-card v-else class="no-room-selected">
-          <el-empty description="点击左侧会议室查看时间段详情" />
+        <el-card v-else class="side-card no-room-selected">
+          <el-empty description="点击左侧会议室查看时间段详情" :image-size="80" />
         </el-card>
       </el-col>
     </el-row>
@@ -192,92 +190,127 @@
     <el-dialog
       v-model="createDialogVisible"
       title="新建预约"
-      width="600px"
+      width="680px"
       :close-on-click-modal="false"
+      class="booking-dialog"
     >
       <el-form
         ref="bookingFormRef"
         :model="bookingForm"
         :rules="bookingRules"
-        label-width="100px"
+        label-width="110px"
+        label-position="left"
+        class="booking-form"
       >
-        <el-form-item label="会议主题" prop="title">
-          <el-input v-model="bookingForm.title" placeholder="请输入会议主题" />
-        </el-form-item>
+        <el-row :gutter="24">
+          <el-col :span="12">
+            <el-form-item label="会议主题" prop="title" class="form-item">
+              <el-input 
+                v-model="bookingForm.title" 
+                placeholder="请输入会议主题" 
+                size="large"
+              />
+            </el-form-item>
+          </el-col>
+          
+          <el-col :span="12">
+            <el-form-item label="预约人" prop="organizer" class="form-item">
+              <el-input 
+                v-model="bookingForm.organizer" 
+                placeholder="请输入预约人姓名" 
+                size="large"
+              />
+            </el-form-item>
+          </el-col>
+        </el-row>
 
-        <el-form-item label="预约人" prop="organizer">
-          <el-input v-model="bookingForm.organizer" placeholder="请输入预约人姓名" />
-        </el-form-item>
+        <el-row :gutter="24">
+          <el-col :span="12">
+            <el-form-item label="会议室" prop="roomId" class="form-item">
+              <el-select 
+                v-model="bookingForm.roomId" 
+                placeholder="请选择会议室" 
+                size="large"
+                style="width: 100%"
+              >
+                <el-option
+                  v-for="room in rooms"
+                  :key="room.id"
+                  :label="`${room.name} (${room.capacity}人)`"
+                  :value="room.id"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          
+          <el-col :span="12">
+            <el-form-item label="参会人数" prop="attendees" class="form-item">
+              <el-input 
+                v-model.number="bookingForm.attendees" 
+                type="number"
+                placeholder="请输入参会人数" 
+                size="large"
+                :min="1"
+              />
+              <div v-if="selectedRoomForForm" class="room-capacity-hint">
+                <el-tag size="small" type="info" effect="plain">
+                  该会议室容量: {{ selectedRoomForForm.capacity }}人
+                </el-tag>
+              </div>
+            </el-form-item>
+          </el-col>
+        </el-row>
 
-        <el-form-item label="会议室" prop="roomId">
-          <el-select v-model="bookingForm.roomId" placeholder="请选择会议室" style="width: 100%">
-            <el-option
-              v-for="room in rooms"
-              :key="room.id"
-              :label="`${room.name} (${room.capacity}人)`"
-              :value="room.id"
-            />
-          </el-select>
-          <div v-if="selectedRoomForForm" class="room-info-tip">
-            <el-tag size="small" type="info">容量: {{ selectedRoomForForm.capacity }}人</el-tag>
-            <el-tag size="small" type="info" class="ml-8">位置: {{ selectedRoomForForm.location }}</el-tag>
-          </div>
-        </el-form-item>
+        <el-row :gutter="24">
+          <el-col :span="12">
+            <el-form-item label="开始时间" prop="startTime" class="form-item">
+              <el-date-picker
+                v-model="bookingForm.startTime"
+                type="datetime"
+                placeholder="选择开始时间"
+                format="YYYY-MM-DD HH:mm"
+                value-format="YYYY-MM-DD HH:mm"
+                :disabled-date="disabledDate"
+                :disabled-hours="disabledHours"
+                :disabled-minutes="disabledMinutes"
+                size="large"
+                style="width: 100%"
+              />
+            </el-form-item>
+          </el-col>
+          
+          <el-col :span="12">
+            <el-form-item label="结束时间" prop="endTime" class="form-item">
+              <el-date-picker
+                v-model="bookingForm.endTime"
+                type="datetime"
+                placeholder="选择结束时间"
+                format="YYYY-MM-DD HH:mm"
+                value-format="YYYY-MM-DD HH:mm"
+                :disabled-date="disabledDate"
+                :disabled-hours="disabledHours"
+                :disabled-minutes="disabledMinutes"
+                size="large"
+                style="width: 100%"
+              />
+            </el-form-item>
+          </el-col>
+        </el-row>
 
-        <el-form-item label="参会人数" prop="attendees">
-          <el-input-number 
-            v-model="bookingForm.attendees" 
-            :min="1" 
-            :max="selectedRoomForForm?.capacity || 100"
-            style="width: 100%"
-          />
-          <div v-if="selectedRoomForForm && bookingForm.attendees > selectedRoomForForm.capacity" class="capacity-warning">
-            <el-icon><Warning /></el-icon>
-            参会人数超过会议室容量
-          </div>
-        </el-form-item>
-
-        <el-form-item label="开始时间" prop="startTime">
-          <el-date-picker
-            v-model="bookingForm.startTime"
-            type="datetime"
-            placeholder="选择开始时间"
-            format="YYYY-MM-DD HH:mm"
-            value-format="YYYY-MM-DD HH:mm"
-            :disabled-date="disabledDate"
-            :disabled-hours="disabledHours"
-            :disabled-minutes="disabledMinutes"
-            style="width: 100%"
-          />
-        </el-form-item>
-
-        <el-form-item label="结束时间" prop="endTime">
-          <el-date-picker
-            v-model="bookingForm.endTime"
-            type="datetime"
-            placeholder="选择结束时间"
-            format="YYYY-MM-DD HH:mm"
-            value-format="YYYY-MM-DD HH:mm"
-            :disabled-date="disabledDate"
-            :disabled-hours="disabledHours"
-            :disabled-minutes="disabledMinutes"
-            style="width: 100%"
-          />
-        </el-form-item>
-
-        <el-form-item label="会议描述">
+        <el-form-item label="会议描述" class="form-item">
           <el-input
             v-model="bookingForm.description"
             type="textarea"
             :rows="3"
             placeholder="请输入会议描述（可选）"
+            size="large"
           />
         </el-form-item>
       </el-form>
 
       <template #footer>
-        <el-button @click="createDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitting" @click="submitBooking">
+        <el-button size="large" @click="createDialogVisible = false">取消</el-button>
+        <el-button type="primary" size="large" :loading="submitting" @click="submitBooking">
           提交预约
         </el-button>
       </template>
@@ -286,24 +319,37 @@
     <el-dialog
       v-model="detailDialogVisible"
       title="会议室详情"
-      width="500px"
+      width="560px"
     >
       <div v-if="detailRoom" class="room-detail-dialog">
-        <el-descriptions :column="1" border>
-          <el-descriptions-item label="会议室名称">{{ detailRoom.name }}</el-descriptions-item>
+        <el-descriptions :column="1" border size="large">
+          <el-descriptions-item label="会议室名称">
+            <span class="detail-room-name">{{ detailRoom.name }}</span>
+          </el-descriptions-item>
           <el-descriptions-item label="位置">{{ detailRoom.location }}</el-descriptions-item>
-          <el-descriptions-item label="容量">{{ detailRoom.capacity }} 人</el-descriptions-item>
+          <el-descriptions-item label="容量">
+            <el-tag :type="getRoomCapacityTagType(detailRoom.capacity)" size="large">
+              {{ detailRoom.capacity }} 人
+            </el-tag>
+          </el-descriptions-item>
           <el-descriptions-item label="描述">{{ detailRoom.description }}</el-descriptions-item>
           <el-descriptions-item label="设备">
-            <el-tag v-for="(equip, idx) in detailRoom.equipment" :key="idx" class="mr-8 mb-8">
-              {{ equip }}
-            </el-tag>
+            <div class="equipment-list">
+              <el-tag 
+                v-for="(equip, idx) in detailRoom.equipment" 
+                :key="idx" 
+                size="large"
+                class="mr-12 mb-12"
+              >
+                {{ equip }}
+              </el-tag>
+            </div>
           </el-descriptions-item>
         </el-descriptions>
       </div>
       <template #footer>
-        <el-button @click="detailDialogVisible = false">关闭</el-button>
-        <el-button type="primary" @click="quickBooking(detailRoom); detailDialogVisible = false">
+        <el-button size="large" @click="detailDialogVisible = false">关闭</el-button>
+        <el-button type="primary" size="large" @click="quickBooking(detailRoom); detailDialogVisible = false">
           立即预约
         </el-button>
       </template>
@@ -312,15 +358,15 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ref, computed, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
 import { roomApi, bookingApi } from '../api'
 import { 
   Plus, 
   Location, 
   Calendar, 
   View, 
-  Warning 
+  Clock 
 } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 
@@ -348,13 +394,47 @@ const bookingForm = ref({
   description: ''
 })
 
+const validateAttendees = (rule, value, callback) => {
+  if (!value || value < 1) {
+    callback(new Error('参会人数至少为1人'))
+  } else if (selectedRoomForForm.value && value > selectedRoomForForm.value.capacity) {
+    callback(new Error(`参会人数超过会议室容量（最大 ${selectedRoomForForm.value.capacity} 人）`))
+  } else {
+    callback()
+  }
+}
+
+const validateEndTime = (rule, value, callback) => {
+  if (!value) {
+    callback(new Error('请选择结束时间'))
+  } else if (bookingForm.value.startTime) {
+    const start = dayjs(bookingForm.value.startTime)
+    const end = dayjs(value)
+    if (end.isBefore(start)) {
+      callback(new Error('结束时间不能早于开始时间'))
+    } else if (end.diff(start, 'minute') < 30) {
+      callback(new Error('会议时长至少需要30分钟'))
+    } else {
+      callback()
+    }
+  } else {
+    callback()
+  }
+}
+
 const bookingRules = {
   title: [{ required: true, message: '请输入会议主题', trigger: 'blur' }],
   organizer: [{ required: true, message: '请输入预约人姓名', trigger: 'blur' }],
   roomId: [{ required: true, message: '请选择会议室', trigger: 'change' }],
-  attendees: [{ required: true, message: '请输入参会人数', trigger: 'blur' }],
+  attendees: [
+    { required: true, message: '请输入参会人数', trigger: 'blur' },
+    { validator: validateAttendees, trigger: 'blur' }
+  ],
   startTime: [{ required: true, message: '请选择开始时间', trigger: 'change' }],
-  endTime: [{ required: true, message: '请选择结束时间', trigger: 'change' }]
+  endTime: [
+    { required: true, message: '请选择结束时间', trigger: 'change' },
+    { validator: validateEndTime, trigger: 'change' }
+  ]
 }
 
 const selectedRoomForForm = computed(() => {
@@ -477,25 +557,6 @@ const submitBooking = async () => {
   const valid = await bookingFormRef.value?.validate().catch(() => false)
   if (!valid) return
   
-  const start = dayjs(bookingForm.value.startTime)
-  const end = dayjs(bookingForm.value.endTime)
-  
-  if (end.isBefore(start)) {
-    ElMessage.error('结束时间不能早于开始时间')
-    return
-  }
-  
-  if (end.diff(start, 'minute') < 30) {
-    ElMessage.error('会议时长至少需要30分钟')
-    return
-  }
-  
-  const room = rooms.value.find(r => r.id === bookingForm.value.roomId)
-  if (room && bookingForm.value.attendees > room.capacity) {
-    ElMessage.error(`参会人数超过会议室容量（最大 ${room.capacity} 人）`)
-    return
-  }
-  
   submitting.value = true
   try {
     const response = await bookingApi.create(bookingForm.value)
@@ -522,8 +583,22 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.page-header {
+  margin-bottom: 24px;
+}
+
+.flex-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.room-list {
+  padding: 8px 0;
+}
+
 .room-card {
-  margin-bottom: 20px;
+  margin-bottom: 24px;
   cursor: pointer;
   transition: all 0.3s;
 }
@@ -544,58 +619,75 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
 }
 
 .room-name {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 18px;
+  font-weight: 700;
   color: #303133;
 }
 
-.room-location {
-  display: flex;
-  align-items: center;
-  font-size: 13px;
-  color: #909399;
-  margin-bottom: 8px;
+.capacity-tag {
+  font-size: 14px;
+  padding: 4px 12px;
 }
 
-.room-location .el-icon {
-  margin-right: 4px;
+.room-location-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.location-icon {
+  font-size: 16px;
+  color: #909399;
+  margin-right: 6px;
+}
+
+.room-location {
+  font-size: 14px;
+  color: #606266;
 }
 
 .room-description {
-  font-size: 13px;
+  font-size: 14px;
   color: #606266;
-  margin-bottom: 12px;
-  line-height: 1.5;
+  margin-bottom: 16px;
+  line-height: 1.6;
 }
 
 .room-equipment {
-  margin-bottom: 12px;
-  min-height: 24px;
+  margin-bottom: 16px;
+  min-height: 28px;
 }
 
-.room-equipment .el-tag {
-  margin-right: 4px;
-  margin-bottom: 4px;
+.equipment-tag {
+  margin-right: 6px;
+  margin-bottom: 6px;
 }
 
 .room-slots-preview {
   border-top: 1px solid #ebeef5;
-  padding-top: 12px;
-  margin-bottom: 12px;
+  padding-top: 16px;
+  margin-bottom: 16px;
 }
 
 .slots-title {
-  font-size: 12px;
-  color: #909399;
-  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #606266;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+}
+
+.slots-title .el-icon {
+  margin-right: 6px;
 }
 
 .slots-container {
-  max-height: 120px;
+  max-height: 150px;
   overflow: hidden;
 }
 
@@ -603,46 +695,65 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 6px 8px;
-  border-radius: 4px;
-  margin-bottom: 4px;
-  font-size: 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  margin-bottom: 8px;
+  font-size: 13px;
 }
 
 .slot-item.available {
   background-color: #f0f9eb;
+  border: 1px solid #e1f3d8;
 }
 
 .slot-item.occupied {
   background-color: #fef0f0;
+  border: 1px solid #fde2e2;
 }
 
 .slot-time {
-  color: #606266;
+  color: #303133;
+  font-weight: 500;
 }
 
 .more-slots {
-  font-size: 12px;
+  font-size: 13px;
   color: #909399;
   text-align: center;
-  padding: 4px;
+  padding: 8px;
 }
 
 .room-actions {
   display: flex;
-  gap: 8px;
+  gap: 12px;
+}
+
+.side-card {
+  position: sticky;
+  top: 24px;
+}
+
+.side-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.side-title {
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .room-detail-info {
   background-color: #f5f7fa;
-  padding: 12px;
+  padding: 16px;
   border-radius: 8px;
 }
 
 .detail-item {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
 }
 
 .detail-item:last-child {
@@ -651,22 +762,37 @@ onMounted(() => {
 
 .detail-label {
   color: #909399;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .detail-value {
   color: #303133;
   font-weight: 500;
+  font-size: 14px;
 }
 
 .slots-header {
-  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.slots-header-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.slots-list {
+  max-height: 500px;
+  overflow-y: auto;
 }
 
 .slot-detail-item {
   border-radius: 8px;
-  padding: 12px;
-  margin-bottom: 8px;
+  padding: 16px;
+  margin-bottom: 12px;
   border: 1px solid #ebeef5;
 }
 
@@ -684,28 +810,29 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
 }
 
 .slot-booking-info {
-  padding: 8px;
-  background-color: rgba(0, 0, 0, 0.03);
-  border-radius: 4px;
-  font-size: 13px;
+  padding: 12px;
+  background-color: rgba(255, 255, 255, 0.8);
+  border-radius: 6px;
+  font-size: 14px;
 }
 
 .booking-title {
-  font-weight: 500;
+  font-weight: 600;
   color: #303133;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 
 .booking-organizer {
   color: #909399;
+  font-size: 13px;
 }
 
 .slot-action {
-  margin-top: 8px;
+  margin-top: 12px;
   text-align: right;
 }
 
@@ -714,35 +841,56 @@ onMounted(() => {
 }
 
 .no-slots-detail {
-  padding: 20px;
+  padding: 24px;
 }
 
-.room-info-tip {
+.booking-form {
+  padding: 16px 8px;
+}
+
+.form-item {
+  margin-bottom: 22px;
+}
+
+.form-item :deep(.el-form-item__label) {
+  font-size: 15px;
+  font-weight: 500;
+  color: #303133;
+}
+
+.room-capacity-hint {
   margin-top: 8px;
 }
 
-.room-info-tip .ml-8 {
-  margin-left: 8px;
+.room-detail-dialog {
+  padding: 16px 0;
 }
 
-.capacity-warning {
-  color: #f56c6c;
-  font-size: 12px;
-  margin-top: 4px;
+.detail-room-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: #303133;
+}
+
+.equipment-list {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
 }
 
-.capacity-warning .el-icon {
-  margin-right: 4px;
+.mb-24 {
+  margin-bottom: 24px;
+}
+
+.mr-12 {
+  margin-right: 12px;
+}
+
+.mb-12 {
+  margin-bottom: 12px;
 }
 
 .filter-group {
   display: flex;
-  gap: 12px;
-}
-
-.mb-8 {
-  margin-bottom: 8px;
+  gap: 16px;
 }
 </style>

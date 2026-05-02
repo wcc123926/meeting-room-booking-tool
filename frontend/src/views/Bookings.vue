@@ -5,7 +5,7 @@
         <h1>预约列表</h1>
         <p>查看和管理所有会议室预约记录</p>
       </div>
-      <el-button type="primary" @click="goToCreateBooking">
+      <el-button type="primary" size="large" @click="goToCreateBooking">
         <el-icon><Plus /></el-icon>
         新建预约
       </el-button>
@@ -13,16 +13,17 @@
 
     <el-card class="mb-24">
       <template #header>
-        <span>筛选条件</span>
+        <span class="filter-header-title">筛选条件</span>
       </template>
       
       <el-form :inline="true" :model="filterForm" class="filter-form">
-        <el-form-item label="会议室">
+        <el-form-item label="会议室" class="filter-item">
           <el-select
             v-model="filterForm.roomId"
             placeholder="全部会议室"
             clearable
-            style="width: 180px"
+            style="width: 200px"
+            size="large"
             @change="loadBookings"
           >
             <el-option
@@ -34,7 +35,7 @@
           </el-select>
         </el-form-item>
         
-        <el-form-item label="日期">
+        <el-form-item label="日期" class="filter-item">
           <el-date-picker
             v-model="filterForm.date"
             type="date"
@@ -42,17 +43,19 @@
             format="YYYY-MM-DD"
             value-format="YYYY-MM-DD"
             clearable
-            style="width: 180px"
+            style="width: 200px"
+            size="large"
             @change="loadBookings"
           />
         </el-form-item>
         
-        <el-form-item label="状态">
+        <el-form-item label="状态" class="filter-item">
           <el-select
             v-model="filterForm.status"
             placeholder="全部状态"
             clearable
-            style="width: 150px"
+            style="width: 180px"
+            size="large"
             @change="loadBookings"
           >
             <el-option label="有效预约" value="active" />
@@ -60,12 +63,12 @@
           </el-select>
         </el-form-item>
         
-        <el-form-item>
-          <el-button type="primary" @click="loadBookings">
+        <el-form-item class="filter-item">
+          <el-button type="primary" size="large" @click="loadBookings">
             <el-icon><Search /></el-icon>
             查询
           </el-button>
-          <el-button @click="resetFilters">
+          <el-button size="large" @click="resetFilters">
             <el-icon><Refresh /></el-icon>
             重置
           </el-button>
@@ -76,8 +79,8 @@
     <el-card>
       <template #header>
         <div class="flex-between">
-          <span>预约记录</span>
-          <el-button type="primary" size="small" @click="loadBookings">
+          <span class="table-header-title">预约记录</span>
+          <el-button type="primary" size="default" @click="loadBookings">
             <el-icon><Refresh /></el-icon>
             刷新
           </el-button>
@@ -89,10 +92,12 @@
         v-loading="loading"
         style="width: 100%"
         :empty-text="'暂无预约记录'"
+        :row-class-name="getRowClassName"
+        stripe
       >
-        <el-table-column prop="title" label="会议主题" min-width="180">
+        <el-table-column prop="title" label="会议主题" min-width="220">
           <template #default="scope">
-            <div class="booking-title">
+            <div class="booking-title-cell">
               <span :class="{ 'cancelled-text': scope.row.status === 'cancelled' }">
                 {{ scope.row.title }}
               </span>
@@ -101,7 +106,7 @@
                 type="info"
                 size="small"
                 effect="plain"
-                class="ml-8"
+                class="ml-12"
               >
                 已取消
               </el-tag>
@@ -109,32 +114,32 @@
           </template>
         </el-table-column>
         
-        <el-table-column prop="organizer" label="预约人" width="100">
+        <el-table-column prop="organizer" label="预约人" width="120">
           <template #default="scope">
-            <div class="booking-organizer">
-              <el-avatar :size="24" class="mr-8">
+            <div class="booking-organizer-cell">
+              <el-avatar :size="32" class="mr-12 organizer-avatar">
                 {{ scope.row.organizer?.charAt(0) || '?' }}
               </el-avatar>
-              <span>{{ scope.row.organizer }}</span>
+              <span class="organizer-name">{{ scope.row.organizer }}</span>
             </div>
           </template>
         </el-table-column>
         
-        <el-table-column prop="room.name" label="会议室" width="120">
+        <el-table-column prop="room.name" label="会议室" width="140">
           <template #default="scope">
-            <el-tag size="small" type="primary" effect="plain">
+            <el-tag size="default" type="primary" effect="plain">
               {{ scope.row.room?.name || '未知' }}
             </el-tag>
           </template>
         </el-table-column>
         
-        <el-table-column label="预约时间" min-width="220">
+        <el-table-column label="预约时间" min-width="240">
           <template #default="scope">
-            <div class="booking-time">
+            <div class="booking-time-cell">
               <div class="time-date">{{ formatDate(scope.row.startTime) }}</div>
               <div class="time-range">
-                <el-icon><Clock /></el-icon>
-                {{ formatTime(scope.row.startTime) }} - {{ formatTime(scope.row.endTime) }}
+                <el-icon class="time-icon"><Clock /></el-icon>
+                <span>{{ formatTime(scope.row.startTime) }} - {{ formatTime(scope.row.endTime) }}</span>
               </div>
               <div class="time-duration">
                 ({{ getDuration(scope.row.startTime, scope.row.endTime) }})
@@ -143,47 +148,52 @@
           </template>
         </el-table-column>
         
-        <el-table-column prop="attendees" label="人数" width="80" align="center">
+        <el-table-column prop="attendees" label="人数" width="90" align="center">
           <template #default="scope">
-            <span>{{ scope.row.attendees }} 人</span>
+            <span class="attendees-count">{{ scope.row.attendees }} 人</span>
           </template>
         </el-table-column>
         
-        <el-table-column label="状态" width="100" align="center">
+        <el-table-column label="状态" width="110" align="center">
           <template #default="scope">
-            <el-tag :type="getStatusType(scope.row)" size="small">
+            <el-tag :type="getStatusType(scope.row)" size="default" effect="light">
               {{ getStatusText(scope.row) }}
             </el-tag>
           </template>
         </el-table-column>
         
-        <el-table-column label="操作" width="180" fixed="right">
+        <el-table-column label="操作" width="180" fixed="right" align="center">
           <template #default="scope">
             <el-button 
               type="primary" 
-              size="small" 
+              size="default" 
               :icon="View"
               @click="viewBooking(scope.row)"
             >
               详情
             </el-button>
             
-            <el-button
-              v-if="scope.row.status === 'active' && canCancel(scope.row)"
-              type="danger"
-              size="small"
-              :icon="Delete"
-              @click="cancelBooking(scope.row)"
-            >
-              取消
-            </el-button>
-            
             <el-tooltip 
-              v-else-if="scope.row.status === 'active' && !canCancel(scope.row)"
-              content="会议已开始，无法取消"
+              v-if="scope.row.status === 'active'"
+              :content="getCancelTooltipText(scope.row)"
               placement="top"
+              :disabled="canCancel(scope.row)"
             >
-              <el-button type="info" size="small" disabled>
+              <el-button
+                v-if="canCancel(scope.row)"
+                type="danger"
+                size="default"
+                :icon="Delete"
+                @click="cancelBooking(scope.row)"
+              >
+                取消
+              </el-button>
+              <el-button
+                v-else
+                type="info"
+                size="default"
+                disabled
+              >
                 取消
               </el-button>
             </el-tooltip>
@@ -204,10 +214,10 @@
     <el-dialog
       v-model="detailDialogVisible"
       title="预约详情"
-      width="500px"
+      width="600px"
     >
       <div v-if="currentBooking" class="booking-detail">
-        <el-descriptions :column="1" border>
+        <el-descriptions :column="1" border size="large">
           <el-descriptions-item label="会议主题">
             <span :class="{ 'cancelled-text': currentBooking.status === 'cancelled' }">
               {{ currentBooking.title }}
@@ -216,36 +226,63 @@
               v-if="currentBooking.status === 'cancelled'"
               type="info"
               effect="plain"
-              class="ml-8"
+              class="ml-12"
             >
               已取消
             </el-tag>
           </el-descriptions-item>
-          <el-descriptions-item label="预约人">{{ currentBooking.organizer }}</el-descriptions-item>
-          <el-descriptions-item label="会议室">{{ currentBooking.room?.name || '未知' }}</el-descriptions-item>
-          <el-descriptions-item label="参会人数">{{ currentBooking.attendees }} 人</el-descriptions-item>
-          <el-descriptions-item label="开始时间">{{ formatDateTime(currentBooking.startTime) }}</el-descriptions-item>
-          <el-descriptions-item label="结束时间">{{ formatDateTime(currentBooking.endTime) }}</el-descriptions-item>
-          <el-descriptions-item label="会议时长">{{ getDuration(currentBooking.startTime, currentBooking.endTime) }}</el-descriptions-item>
-          <el-descriptions-item label="预约时间">{{ formatDateTime(currentBooking.createdAt) }}</el-descriptions-item>
+          <el-descriptions-item label="预约人">
+            <div class="detail-organizer">
+              <el-avatar :size="32" class="mr-12">
+                {{ currentBooking.organizer?.charAt(0) || '?' }}
+              </el-avatar>
+              <span class="detail-organizer-name">{{ currentBooking.organizer }}</span>
+            </div>
+          </el-descriptions-item>
+          <el-descriptions-item label="会议室">
+            <el-tag size="default" type="primary" effect="plain">
+              {{ currentBooking.room?.name || '未知' }}
+            </el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="参会人数">
+            <span class="detail-attendees">{{ currentBooking.attendees }} 人</span>
+            <span v-if="currentBooking.room" class="detail-capacity-hint ml-12">
+              (会议室容量: {{ currentBooking.room.capacity }}人)
+            </span>
+          </el-descriptions-item>
+          <el-descriptions-item label="开始时间">
+            <span class="detail-time">{{ formatDateTime(currentBooking.startTime) }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="结束时间">
+            <span class="detail-time">{{ formatDateTime(currentBooking.endTime) }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="会议时长">
+            <el-tag size="default" type="success" effect="plain">
+              {{ getDuration(currentBooking.startTime, currentBooking.endTime) }}
+            </el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="预约时间">
+            <span class="detail-time">{{ formatDateTime(currentBooking.createdAt) }}</span>
+          </el-descriptions-item>
           <el-descriptions-item label="状态">
-            <el-tag :type="getStatusType(currentBooking)" size="small">
+            <el-tag :type="getStatusType(currentBooking)" size="default" effect="light">
               {{ getStatusText(currentBooking) }}
             </el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="会议描述" v-if="currentBooking.description">
-            {{ currentBooking.description || '无' }}
+            <span class="detail-description">{{ currentBooking.description || '无' }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="取消时间" v-if="currentBooking.cancelledAt">
-            {{ formatDateTime(currentBooking.cancelledAt) }}
+            <span class="detail-cancelled-time">{{ formatDateTime(currentBooking.cancelledAt) }}</span>
           </el-descriptions-item>
         </el-descriptions>
       </div>
       <template #footer>
-        <el-button @click="detailDialogVisible = false">关闭</el-button>
+        <el-button size="large" @click="detailDialogVisible = false">关闭</el-button>
         <el-button
           v-if="currentBooking?.status === 'active' && canCancel(currentBooking)"
           type="danger"
+          size="large"
           @click="cancelBooking(currentBooking); detailDialogVisible = false"
         >
           取消预约
@@ -364,6 +401,19 @@ const canCancel = (booking) => {
   return now.isBefore(startTime)
 }
 
+const getCancelTooltipText = (booking) => {
+  const now = dayjs()
+  const startTime = dayjs(booking.startTime)
+  const endTime = dayjs(booking.endTime)
+  
+  if (now.isAfter(endTime)) {
+    return '会议已结束，无法取消'
+  } else if (now.isAfter(startTime)) {
+    return '会议已开始，无法取消'
+  }
+  return ''
+}
+
 const formatDate = (date) => {
   return dayjs(date).format('YYYY年MM月DD日')
 }
@@ -387,6 +437,13 @@ const getDuration = (start, end) => {
     return `${hours}小时${mins > 0 ? mins + '分钟' : ''}`
   }
   return `${mins}分钟`
+}
+
+const getRowClassName = ({ row }) => {
+  if (row.status === 'cancelled') {
+    return 'booking-row-cancelled'
+  }
+  return ''
 }
 
 const getStatusType = (booking) => {
@@ -420,13 +477,40 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.page-header {
+  margin-bottom: 24px;
+}
+
+.flex-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.filter-header-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.table-header-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #303133;
+}
+
 .filter-form {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 24px;
+  align-items: center;
 }
 
-.booking-title {
+.filter-item {
+  margin-bottom: 0;
+}
+
+.booking-title-cell {
   display: flex;
   align-items: center;
 }
@@ -436,47 +520,117 @@ onMounted(() => {
   color: #909399;
 }
 
-.booking-organizer {
+.booking-organizer-cell {
   display: flex;
   align-items: center;
 }
 
-.booking-time {
-  line-height: 1.6;
+.organizer-avatar {
+  background-color: #409eff;
+  color: #fff;
+  font-weight: 600;
+}
+
+.organizer-name {
+  font-weight: 500;
+  color: #303133;
+}
+
+.booking-time-cell {
+  line-height: 1.7;
 }
 
 .time-date {
-  font-weight: 500;
+  font-weight: 600;
   color: #303133;
+  font-size: 14px;
 }
 
 .time-range {
   display: flex;
   align-items: center;
-  font-size: 13px;
+  font-size: 14px;
   color: #606266;
 }
 
-.time-range .el-icon {
-  margin-right: 4px;
+.time-icon {
+  margin-right: 6px;
+  font-size: 14px;
 }
 
 .time-duration {
-  font-size: 12px;
+  font-size: 13px;
   color: #909399;
 }
 
-.ml-8 {
-  margin-left: 8px;
-}
-
-.mr-8 {
-  margin-right: 8px;
+.attendees-count {
+  font-weight: 500;
+  color: #303133;
+  font-size: 14px;
 }
 
 .pagination-container {
-  margin-top: 20px;
+  margin-top: 24px;
   display: flex;
   justify-content: flex-end;
+}
+
+.booking-detail {
+  padding: 16px 0;
+}
+
+.detail-organizer {
+  display: flex;
+  align-items: center;
+}
+
+.detail-organizer-name {
+  font-weight: 500;
+  color: #303133;
+  font-size: 15px;
+}
+
+.detail-attendees {
+  font-weight: 600;
+  color: #303133;
+  font-size: 15px;
+}
+
+.detail-capacity-hint {
+  font-size: 14px;
+  color: #909399;
+}
+
+.detail-time {
+  font-weight: 500;
+  color: #303133;
+  font-size: 14px;
+}
+
+.detail-description {
+  font-size: 14px;
+  color: #606266;
+  line-height: 1.6;
+}
+
+.detail-cancelled-time {
+  font-size: 14px;
+  color: #909399;
+}
+
+.ml-12 {
+  margin-left: 12px;
+}
+
+.mr-12 {
+  margin-right: 12px;
+}
+
+:deep(.booking-row-cancelled) {
+  background-color: #f5f7fa !important;
+}
+
+:deep(.booking-row-cancelled:hover > td) {
+  background-color: #ebeef5 !important;
 }
 </style>
