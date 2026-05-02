@@ -64,19 +64,19 @@ const bookings = {
 const stats = {
   get: () => readFile('stats.json') || { conflictCount: 0, totalBookings: 0, totalCancellations: 0 },
   incrementConflict: () => {
-    const stats = stats.get()
-    stats.conflictCount++
-    writeFile('stats.json', stats)
+    const data = stats.get()
+    data.conflictCount++
+    writeFile('stats.json', data)
   },
   incrementBooking: () => {
-    const stats = stats.get()
-    stats.totalBookings++
-    writeFile('stats.json', stats)
+    const data = stats.get()
+    data.totalBookings++
+    writeFile('stats.json', data)
   },
   incrementCancellation: () => {
-    const stats = stats.get()
-    stats.totalCancellations++
-    writeFile('stats.json', stats)
+    const data = stats.get()
+    data.totalCancellations++
+    writeFile('stats.json', data)
   }
 }
 
