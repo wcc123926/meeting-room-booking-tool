@@ -135,8 +135,8 @@ function getRoomSlots(roomId, date) {
       })
     }
 
-    const actualStart = dayjs.max(currentTime, bookingStart)
-    const actualEnd = dayjs.min(workEndTime, bookingEnd)
+    const actualStart = currentTime.isAfter(bookingStart) ? currentTime : bookingStart
+    const actualEnd = workEndTime.isBefore(bookingEnd) ? workEndTime : bookingEnd
     
     if (actualStart.isBefore(actualEnd)) {
       slots.push({

@@ -29,9 +29,8 @@ const router = createRouter({
   routes
 })
 
-router.beforeEach((to, from, next) => {
+router.beforeEach((to) => {
   document.title = to.meta.title ? `${to.meta.title} - 会议室预约系统` : '会议室预约系统'
-  next()
 })
 
 export default router
