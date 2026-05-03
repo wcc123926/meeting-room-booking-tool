@@ -278,9 +278,10 @@
         :empty-text="'暂无预约记录'"
         :row-class-name="getRowClassName"
         stripe
-        max-height="400"
+        border
+        :default-sort="{ prop: 'startTime', order: 'ascending' }"
       >
-        <el-table-column prop="title" label="会议主题" min-width="180">
+        <el-table-column prop="title" label="会议主题" min-width="160">
           <template #default="scope">
             <div class="booking-title-cell">
               <span :class="{ 'cancelled-text': scope.row.status === 'cancelled' }">
@@ -299,13 +300,13 @@
           </template>
         </el-table-column>
         
-        <el-table-column prop="organizer" label="预约人" width="100">
+        <el-table-column prop="organizer" label="预约人" width="90">
           <template #default="scope">
             <span class="organizer-name">{{ scope.row.organizer }}</span>
           </template>
         </el-table-column>
         
-        <el-table-column prop="room.name" label="会议室" width="120">
+        <el-table-column prop="room.name" label="会议室" width="110">
           <template #default="scope">
             <el-tag size="small" type="primary" effect="plain">
               {{ scope.row.room?.name || '未知' }}
@@ -313,7 +314,7 @@
           </template>
         </el-table-column>
         
-        <el-table-column label="时间" min-width="180">
+        <el-table-column label="时间" min-width="170">
           <template #default="scope">
             <div class="booking-time">
               <div class="time-date">{{ formatShortDate(scope.row.startTime) }}</div>
@@ -324,13 +325,13 @@
           </template>
         </el-table-column>
         
-        <el-table-column prop="attendees" label="人数" width="70" align="center">
+        <el-table-column prop="attendees" label="人数" width="65" align="center">
           <template #default="scope">
             <span>{{ scope.row.attendees }}人</span>
           </template>
         </el-table-column>
         
-        <el-table-column label="设备" min-width="160">
+        <el-table-column label="设备" min-width="150">
           <template #default="scope">
             <div v-if="scope.row.equipmentNeeds?.length" class="equipment-tags">
               <el-tag
@@ -356,7 +357,7 @@
           </template>
         </el-table-column>
         
-        <el-table-column label="状态" width="90" align="center">
+        <el-table-column label="状态" width="100" align="center">
           <template #default="scope">
             <el-tag :type="getStatusType(scope.row)" size="small" effect="light">
               {{ getStatusText(scope.row) }}
@@ -364,7 +365,7 @@
           </template>
         </el-table-column>
         
-        <el-table-column label="操作" width="200" fixed="right" align="center">
+        <el-table-column label="操作" width="180" align="center">
           <template #default="scope">
             <el-tooltip 
               v-if="scope.row.status === 'active'"
@@ -635,8 +636,8 @@ const handleCancelBooking = async (booking) => {
 const canEditBooking = (booking) => {
   if (!booking || booking.status === 'cancelled') return false
   const now = dayjs()
-  const startTime = dayjs(booking.startTime)
-  return now.isBefore(startTime)
+  const endTime = dayjs(booking.endTime)
+  return !now.isAfter(endTime)
 }
 
 const canCancelBooking = (booking) => {
@@ -645,19 +646,22 @@ const canCancelBooking = (booking) => {
 
 const getEditTooltipText = (booking) => {
   const now = dayjs()
-  const startTime = dayjs(booking.startTime)
   const endTime = dayjs(booking.endTime)
   
   if (now.isAfter(endTime)) {
     return '会议已结束，无法修改'
-  } else if (now.isAfter(startTime)) {
-    return '会议已开始，无法修改'
   }
   return ''
 }
 
 const getCancelTooltipText = (booking) => {
-  return getEditTooltipText(booking)
+  const now = dayjs()
+  const endTime = dayjs(booking.endTime)
+  
+  if (now.isAfter(endTime)) {
+    return '会议已结束，无法取消'
+  }
+  return ''
 }
 
 const getRowClassName = ({ row }) => {

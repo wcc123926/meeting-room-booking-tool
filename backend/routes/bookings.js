@@ -207,6 +207,17 @@ router.delete('/:id', (req, res) => {
       })
     }
     
+    const now = dayjs()
+    const endTime = dayjs(booking.endTime)
+    
+    if (now.isAfter(endTime)) {
+      return res.status(400).json({
+        success: false,
+        error: '会议已结束，无法取消',
+        errorCode: 'MEETING_ENDED'
+      })
+    }
+    
     const success = dataStore.bookings.cancel(req.params.id)
     
     if (success) {
@@ -256,6 +267,17 @@ router.put('/:id', (req, res) => {
       })
     }
     
+    const now = dayjs()
+    const originalEndTime = dayjs(originalBooking.endTime)
+    
+    if (now.isAfter(originalEndTime)) {
+      return res.status(400).json({
+        success: false,
+        error: '会议已结束，无法修改',
+        errorCode: 'MEETING_ENDED'
+      })
+    }
+    
     const { 
       title, 
       organizer, 
@@ -294,7 +316,7 @@ router.put('/:id', (req, res) => {
         endTime: finalBooking.endTime,
         attendees: finalBooking.attendees,
         equipmentNeeds: finalBooking.equipmentNeeds
-      }, bookingId)
+      }, bookingId, true)
       
       console.log('[PUT /api/bookings/:id] 验证结果:', validationResult)
       

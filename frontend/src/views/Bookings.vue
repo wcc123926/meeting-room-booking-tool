@@ -112,6 +112,7 @@
         :empty-text="'暂无预约记录'"
         :row-class-name="getRowClassName"
         stripe
+        border
       >
         <el-table-column prop="title" label="会议主题" min-width="220">
           <template #default="scope">
@@ -206,7 +207,7 @@
           </template>
         </el-table-column>
         
-        <el-table-column label="操作" width="260" fixed="right" align="center">
+        <el-table-column label="操作" width="240" align="center">
           <template #default="scope">
             <el-button 
               type="primary" 
@@ -483,8 +484,8 @@ const viewBooking = (booking) => {
 const canEdit = (booking) => {
   if (!booking || booking.status === 'cancelled') return false
   const now = dayjs()
-  const startTime = dayjs(booking.startTime)
-  return now.isBefore(startTime)
+  const endTime = dayjs(booking.endTime)
+  return !now.isAfter(endTime)
 }
 
 const editBooking = (booking) => {
@@ -518,20 +519,15 @@ const cancelBooking = async (booking) => {
 }
 
 const canCancel = (booking) => {
-  const now = dayjs()
-  const startTime = dayjs(booking.startTime)
-  return now.isBefore(startTime)
+  return canEdit(booking)
 }
 
 const getCancelTooltipText = (booking) => {
   const now = dayjs()
-  const startTime = dayjs(booking.startTime)
   const endTime = dayjs(booking.endTime)
   
   if (now.isAfter(endTime)) {
-    return '会议已结束，无法取消'
-  } else if (now.isAfter(startTime)) {
-    return '会议已开始，无法取消'
+    return '会议已结束，无法操作'
   }
   return ''
 }

@@ -1,7 +1,7 @@
 const dayjs = require('dayjs')
 const dataStore = require('./dataStore')
 
-function validateBooking(bookingData, excludeBookingId = null) {
+function validateBooking(bookingData, excludeBookingId = null, isUpdate = false) {
   const { roomId, startTime, endTime, attendees, equipmentNeeds } = bookingData
   
   const room = dataStore.rooms.getById(roomId)
@@ -21,6 +21,7 @@ function validateBooking(bookingData, excludeBookingId = null) {
     }
   }
 
+  const now = dayjs()
   const start = dayjs(startTime)
   const end = dayjs(endTime)
 
@@ -29,6 +30,24 @@ function validateBooking(bookingData, excludeBookingId = null) {
       valid: false,
       error: '时间格式无效',
       errorCode: 'INVALID_TIME'
+    }
+  }
+
+  if (!isUpdate) {
+    if (start.isBefore(now)) {
+      return {
+        valid: false,
+        error: '不能预约过去的时间，请选择未来的时间段',
+        errorCode: 'PAST_TIME'
+      }
+    }
+  } else {
+    if (end.isBefore(now) || end.isSame(now)) {
+      return {
+        valid: false,
+        error: '不能改成完全过去的时间段，结束时间必须晚于当前时间',
+        errorCode: 'PAST_TIME'
+      }
     }
   }
 

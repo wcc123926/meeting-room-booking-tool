@@ -487,11 +487,18 @@ const getSlotStyle = (slot) => {
 }
 
 const handleSlotClick = (room, date, slot) => {
+  const now = dayjs()
+  const slotEndTime = dayjs(slot.endDateTime)
+  
   if (slot.type === 'occupied' && slot.booking) {
     selectedRoom.value = room
     selectedBooking.value = slot.booking
     bookingDetailVisible.value = true
   } else if (slot.type === 'available') {
+    if (slotEndTime.isBefore(now)) {
+      ElMessage.warning('该时间段已过去，无法预约')
+      return
+    }
     if (slot.durationMinutes < 30) {
       ElMessage.warning('该时间段不足30分钟，无法预约')
       return
@@ -535,8 +542,8 @@ const getDuration = (start, end) => {
 const canModifyBooking = (booking) => {
   if (!booking || booking.status === 'cancelled') return false
   const now = dayjs()
-  const startTime = dayjs(booking.startTime)
-  return now.isBefore(startTime)
+  const endTime = dayjs(booking.endTime)
+  return !now.isAfter(endTime)
 }
 
 const canCancelBooking = (booking) => {
