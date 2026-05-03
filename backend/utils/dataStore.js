@@ -49,12 +49,26 @@ const bookings = {
     bookings.push(booking)
     return writeFile('bookings.json', bookings)
   },
+  update: (id, updates) => {
+    const bookings = readFile('bookings.json') || []
+    const index = bookings.findIndex(b => b.id === id)
+    if (index !== -1) {
+      bookings[index] = {
+        ...bookings[index],
+        ...updates,
+        updatedAt: new Date().toISOString()
+      }
+      return writeFile('bookings.json', bookings)
+    }
+    return false
+  },
   cancel: (id) => {
     const bookings = readFile('bookings.json') || []
     const index = bookings.findIndex(b => b.id === id)
     if (index !== -1) {
       bookings[index].status = 'cancelled'
       bookings[index].cancelledAt = new Date().toISOString()
+      bookings[index].updatedAt = new Date().toISOString()
       return writeFile('bookings.json', bookings)
     }
     return false
@@ -62,7 +76,18 @@ const bookings = {
 }
 
 const stats = {
-  get: () => readFile('stats.json') || { conflictCount: 0, totalBookings: 0, totalCancellations: 0 },
+  get: () => readFile('stats.json') || { 
+    conflictCount: 0, 
+    totalBookings: 0, 
+    totalCancellations: 0,
+    totalReschedules: 0,
+    equipmentUsage: {
+      "投影仪": 0,
+      "白板": 0,
+      "视频会议系统": 0,
+      "电话会议系统": 0
+    }
+  },
   incrementConflict: () => {
     const data = stats.get()
     data.conflictCount++
@@ -76,6 +101,40 @@ const stats = {
   incrementCancellation: () => {
     const data = stats.get()
     data.totalCancellations++
+    writeFile('stats.json', data)
+  },
+  incrementReschedule: () => {
+    const data = stats.get()
+    data.totalReschedules++
+    writeFile('stats.json', data)
+  },
+  addEquipmentUsage: (equipmentNeeds) => {
+    if (!equipmentNeeds || equipmentNeeds.length === 0) return
+    const data = stats.get()
+    if (!data.equipmentUsage) {
+      data.equipmentUsage = {
+        "投影仪": 0,
+        "白板": 0,
+        "视频会议系统": 0,
+        "电话会议系统": 0
+      }
+    }
+    equipmentNeeds.forEach(equip => {
+      if (typeof data.equipmentUsage[equip] === 'number') {
+        data.equipmentUsage[equip]++
+      }
+    })
+    writeFile('stats.json', data)
+  },
+  removeEquipmentUsage: (equipmentNeeds) => {
+    if (!equipmentNeeds || equipmentNeeds.length === 0) return
+    const data = stats.get()
+    if (!data.equipmentUsage) return
+    equipmentNeeds.forEach(equip => {
+      if (typeof data.equipmentUsage[equip] === 'number' && data.equipmentUsage[equip] > 0) {
+        data.equipmentUsage[equip]--
+      }
+    })
     writeFile('stats.json', data)
   }
 }

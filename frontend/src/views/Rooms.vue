@@ -297,6 +297,35 @@
           </el-col>
         </el-row>
 
+        <el-form-item label="设备需求" class="form-item">
+          <div class="equipment-selection">
+            <el-checkbox-group v-model="bookingForm.equipmentNeeds">
+              <el-checkbox 
+                v-for="equip in availableEquipmentForRoom" 
+                :key="equip"
+                :label="equip"
+                :disabled="!selectedRoomForForm?.equipment?.includes(equip)"
+              >
+                <div class="checkbox-content">
+                  <span>{{ equip }}</span>
+                  <el-tag 
+                    v-if="!selectedRoomForForm?.equipment?.includes(equip)" 
+                    size="small" 
+                    type="info"
+                    effect="plain"
+                    style="margin-left: 8px"
+                  >
+                    该会议室无此设备
+                  </el-tag>
+                </div>
+              </el-checkbox>
+            </el-checkbox-group>
+            <div v-if="!bookingForm.roomId" class="equipment-hint">
+              <el-text type="info">请先选择会议室以查看可用设备</el-text>
+            </div>
+          </div>
+        </el-form-item>
+
         <el-form-item label="会议描述" class="form-item">
           <el-input
             v-model="bookingForm.description"
@@ -391,7 +420,30 @@ const bookingForm = ref({
   attendees: 1,
   startTime: null,
   endTime: null,
-  description: ''
+  description: '',
+  equipmentNeeds: []
+})
+
+const allEquipmentOptions = computed(() => {
+  const equipment = new Set([
+    '投影仪',
+    '白板',
+    '视频会议系统',
+    '电话会议系统',
+    '音响系统',
+    '麦克风',
+    '电视',
+    '电子白板',
+    '翻译设备'
+  ])
+  rooms.value.forEach(room => {
+    room.equipment?.forEach(e => equipment.add(e))
+  })
+  return Array.from(equipment)
+})
+
+const availableEquipmentForRoom = computed(() => {
+  return allEquipmentOptions.value
 })
 
 const validateAttendees = (rule, value, callback) => {
@@ -524,7 +576,8 @@ const resetBookingForm = () => {
     attendees: 1,
     startTime: null,
     endTime: null,
-    description: ''
+    description: '',
+    equipmentNeeds: []
   }
   bookingFormRef.value?.resetFields()
 }
@@ -892,5 +945,44 @@ onMounted(() => {
 .filter-group {
   display: flex;
   gap: 16px;
+}
+
+.equipment-selection {
+  width: 100%;
+}
+
+.equipment-selection :deep(.el-checkbox-group) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.equipment-selection :deep(.el-checkbox) {
+  margin-right: 0;
+  margin-bottom: 8px;
+}
+
+.checkbox-content {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 4px;
+  border: 1px solid #dcdfe6;
+  min-width: 120px;
+  justify-content: center;
+}
+
+:deep(.el-checkbox.is-checked) .checkbox-content {
+  border-color: #409eff;
+  background-color: #ecf5ff;
+}
+
+:deep(.el-checkbox.is-disabled) .checkbox-content {
+  background-color: #f5f7fa;
+  opacity: 0.6;
+}
+
+.equipment-hint {
+  margin-top: 8px;
 }
 </style>
