@@ -1,0 +1,42 @@
+[
+  {
+    "id": "room-1",
+    "name": "第一会议室",
+    "capacity": 10,
+    "location": "3楼东侧",
+    "description": "小型会议室，配备投影仪和白板",
+    "equipment": ["投影仪", "白板", "视频会议系统", "电话会议系统"]
+  },
+  {
+    "id": "room-2",
+    "name": "第二会议室",
+    "capacity": 20,
+    "location": "3楼西侧",
+    "description": "中型会议室，配备先进的会议设备",
+    "equipment": ["投影仪", "白板", "视频会议系统", "电话会议系统", "音响系统"]
+  },
+  {
+    "id": "room-3",
+    "name": "培训室",
+    "capacity": 50,
+    "location": "4楼",
+    "description": "大型培训室，可容纳50人",
+    "equipment": ["投影仪", "白板", "音响系统", "麦克风"]
+  },
+  {
+    "id": "room-4",
+    "name": "洽谈室",
+    "capacity": 6,
+    "location": "2楼",
+    "description": "小型洽谈室，适合商务洽谈",
+    "equipment": ["电视", "白板", "电话会议系统"]
+  },
+  {
+    "id": "room-5",
+    "name": "董事会议室",
+    "capacity": 15,
+    "location": "5楼",
+    "description": "高级会议室，配备视频会议系统",
+    "equipment": ["投影仪", "电子白板", "视频会议系统", "电话会议系统", "音响系统", "翻译设备"]
+  }
+]
