@@ -71,37 +71,6 @@ router.get('/', (req, res) => {
   }
 })
 
-router.get('/:id', (req, res) => {
-  try {
-    const booking = dataStore.bookings.getById(req.params.id)
-    
-    if (!booking) {
-      return res.status(404).json({
-        success: false,
-        error: '预约不存在',
-        errorCode: 'BOOKING_NOT_FOUND'
-      })
-    }
-    
-    const room = dataStore.rooms.getById(booking.roomId)
-    
-    res.json({
-      success: true,
-      data: {
-        ...booking,
-        room
-      }
-    })
-  } catch (error) {
-    console.error('[GET /api/bookings/:id] 错误:', error)
-    res.status(500).json({
-      success: false,
-      error: `服务器内部错误: ${error.message}`,
-      errorCode: 'INTERNAL_ERROR'
-    })
-  }
-})
-
 router.post('/', (req, res) => {
   console.log('[POST /api/bookings] 收到请求:', JSON.stringify(req.body, null, 2))
   
@@ -177,216 +146,6 @@ router.post('/', (req, res) => {
     }
   } catch (error) {
     console.error('[POST /api/bookings] 异常错误:', error)
-    res.status(500).json({
-      success: false,
-      error: `服务器内部错误: ${error.message}`,
-      errorCode: 'INTERNAL_ERROR'
-    })
-  }
-})
-
-router.delete('/:id', (req, res) => {
-  try {
-    console.log('[DELETE /api/bookings/:id] 取消预约:', req.params.id)
-    
-    const booking = dataStore.bookings.getById(req.params.id)
-    
-    if (!booking) {
-      return res.status(404).json({
-        success: false,
-        error: '预约不存在',
-        errorCode: 'BOOKING_NOT_FOUND'
-      })
-    }
-    
-    if (booking.status === 'cancelled') {
-      return res.status(400).json({
-        success: false,
-        error: '该预约已取消',
-        errorCode: 'ALREADY_CANCELLED'
-      })
-    }
-    
-    const now = dayjs()
-    const endTime = dayjs(booking.endTime)
-    
-    if (now.isAfter(endTime)) {
-      return res.status(400).json({
-        success: false,
-        error: '会议已结束，无法取消',
-        errorCode: 'MEETING_ENDED'
-      })
-    }
-    
-    const success = dataStore.bookings.cancel(req.params.id)
-    
-    if (success) {
-      dataStore.stats.incrementCancellation()
-      console.log('[DELETE /api/bookings/:id] 预约已取消')
-      res.json({
-        success: true,
-        message: '预约已取消'
-      })
-    } else {
-      res.status(500).json({
-        success: false,
-        error: '取消预约失败，请稍后重试',
-        errorCode: 'CANCEL_FAILED'
-      })
-    }
-  } catch (error) {
-    console.error('[DELETE /api/bookings/:id] 错误:', error)
-    res.status(500).json({
-      success: false,
-      error: `服务器内部错误: ${error.message}`,
-      errorCode: 'INTERNAL_ERROR'
-    })
-  }
-})
-
-router.put('/:id', (req, res) => {
-  try {
-    console.log('[PUT /api/bookings/:id] 修改预约:', req.params.id, JSON.stringify(req.body, null, 2))
-    
-    const bookingId = req.params.id
-    const originalBooking = dataStore.bookings.getById(bookingId)
-    
-    if (!originalBooking) {
-      return res.status(404).json({
-        success: false,
-        error: '预约不存在',
-        errorCode: 'BOOKING_NOT_FOUND'
-      })
-    }
-    
-    if (originalBooking.status === 'cancelled') {
-      return res.status(400).json({
-        success: false,
-        error: '已取消的预约无法修改',
-        errorCode: 'ALREADY_CANCELLED'
-      })
-    }
-    
-    const now = dayjs()
-    const originalEndTime = dayjs(originalBooking.endTime)
-    
-    if (now.isAfter(originalEndTime)) {
-      return res.status(400).json({
-        success: false,
-        error: '会议已结束，无法修改',
-        errorCode: 'MEETING_ENDED'
-      })
-    }
-    
-    const { 
-      title, 
-      organizer, 
-      roomId, 
-      startTime, 
-      endTime, 
-      attendees, 
-      description, 
-      equipmentNeeds 
-    } = req.body
-    
-    const updatedFields = {}
-    
-    if (title !== undefined) updatedFields.title = title
-    if (organizer !== undefined) updatedFields.organizer = organizer
-    if (roomId !== undefined) updatedFields.roomId = roomId
-    if (startTime !== undefined) updatedFields.startTime = dayjs(startTime).toISOString()
-    if (endTime !== undefined) updatedFields.endTime = dayjs(endTime).toISOString()
-    if (attendees !== undefined) updatedFields.attendees = attendees
-    if (description !== undefined) updatedFields.description = description
-    if (equipmentNeeds !== undefined) updatedFields.equipmentNeeds = equipmentNeeds
-    
-    const finalBooking = { ...originalBooking, ...updatedFields }
-    
-    const hasTimeOrRoomChanged = 
-      updatedFields.startTime !== undefined || 
-      updatedFields.endTime !== undefined || 
-      updatedFields.roomId !== undefined ||
-      updatedFields.attendees !== undefined ||
-      updatedFields.equipmentNeeds !== undefined
-    
-    if (hasTimeOrRoomChanged) {
-      const validationResult = validation.validateBooking({
-        roomId: finalBooking.roomId,
-        startTime: finalBooking.startTime,
-        endTime: finalBooking.endTime,
-        attendees: finalBooking.attendees,
-        equipmentNeeds: finalBooking.equipmentNeeds
-      }, bookingId, true)
-      
-      console.log('[PUT /api/bookings/:id] 验证结果:', validationResult)
-      
-      if (!validationResult.valid) {
-        const responseData = {
-          success: false,
-          error: validationResult.error,
-          errorCode: validationResult.errorCode
-        }
-        
-        if (validationResult.errorCode === 'TIME_CONFLICT' || validationResult.errorCode === 'CAPACITY_EXCEEDED' || validationResult.errorCode === 'EQUIPMENT_INCOMPATIBLE') {
-          const suggestedRooms = validation.findAvailableRooms(
-            finalBooking.startTime,
-            finalBooking.endTime,
-            finalBooking.attendees || 1,
-            finalBooking.equipmentNeeds || [],
-            finalBooking.roomId
-          )
-          responseData.suggestedRooms = suggestedRooms
-          responseData.conflicts = validationResult.conflicts
-          responseData.missingEquipment = validationResult.missingEquipment
-        }
-        
-        return res.status(400).json(responseData)
-      }
-      
-      if (updatedFields.equipmentNeeds !== undefined) {
-        const originalEquipment = originalBooking.equipmentNeeds || []
-        const newEquipment = updatedFields.equipmentNeeds || []
-        
-        const removedEquipment = originalEquipment.filter(e => !newEquipment.includes(e))
-        const addedEquipment = newEquipment.filter(e => !originalEquipment.includes(e))
-        
-        if (removedEquipment.length > 0) {
-          dataStore.stats.removeEquipmentUsage(removedEquipment)
-        }
-        if (addedEquipment.length > 0) {
-          dataStore.stats.addEquipmentUsage(addedEquipment)
-        }
-      }
-    }
-    
-    const success = dataStore.bookings.update(bookingId, updatedFields)
-    
-    if (success) {
-      if (hasTimeOrRoomChanged) {
-        dataStore.stats.incrementReschedule()
-      }
-      
-      const updatedBooking = dataStore.bookings.getById(bookingId)
-      const room = dataStore.rooms.getById(updatedBooking.roomId)
-      
-      console.log('[PUT /api/bookings/:id] 预约修改成功')
-      res.json({
-        success: true,
-        data: {
-          ...updatedBooking,
-          room
-        },
-        message: '预约修改成功'
-      })
-    } else {
-      res.status(500).json({
-        success: false,
-        error: '修改预约失败，请稍后重试',
-        errorCode: 'UPDATE_FAILED'
-      })
-    }
-  } catch (error) {
-    console.error('[PUT /api/bookings/:id] 错误:', error)
     res.status(500).json({
       success: false,
       error: `服务器内部错误: ${error.message}`,
@@ -569,11 +328,6 @@ router.get('/export/csv', (req, res) => {
     const roomMap = {}
     rooms.forEach(r => { roomMap[r.id] = r })
     
-    const statusMap = {
-      'active': '有效',
-      'cancelled': '已取消'
-    }
-    
     const escapeCSV = (value) => {
       if (value === null || value === undefined) return ''
       const str = String(value)
@@ -644,6 +398,247 @@ router.get('/export/csv', (req, res) => {
       success: false,
       error: `导出失败: ${error.message}`,
       errorCode: 'EXPORT_FAILED'
+    })
+  }
+})
+
+router.get('/:id', (req, res) => {
+  try {
+    const booking = dataStore.bookings.getById(req.params.id)
+    
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        error: '预约不存在',
+        errorCode: 'BOOKING_NOT_FOUND'
+      })
+    }
+    
+    const room = dataStore.rooms.getById(booking.roomId)
+    
+    res.json({
+      success: true,
+      data: {
+        ...booking,
+        room
+      }
+    })
+  } catch (error) {
+    console.error('[GET /api/bookings/:id] 错误:', error)
+    res.status(500).json({
+      success: false,
+      error: `服务器内部错误: ${error.message}`,
+      errorCode: 'INTERNAL_ERROR'
+    })
+  }
+})
+
+router.put('/:id', (req, res) => {
+  try {
+    console.log('[PUT /api/bookings/:id] 修改预约:', req.params.id, JSON.stringify(req.body, null, 2))
+    
+    const bookingId = req.params.id
+    const originalBooking = dataStore.bookings.getById(bookingId)
+    
+    if (!originalBooking) {
+      return res.status(404).json({
+        success: false,
+        error: '预约不存在',
+        errorCode: 'BOOKING_NOT_FOUND'
+      })
+    }
+    
+    if (originalBooking.status === 'cancelled') {
+      return res.status(400).json({
+        success: false,
+        error: '已取消的预约无法修改',
+        errorCode: 'ALREADY_CANCELLED'
+      })
+    }
+    
+    const now = dayjs()
+    const originalEndTime = dayjs(originalBooking.endTime)
+    
+    if (now.isAfter(originalEndTime)) {
+      return res.status(400).json({
+        success: false,
+        error: '会议已结束，无法修改',
+        errorCode: 'MEETING_ENDED'
+      })
+    }
+    
+    const { 
+      title, 
+      organizer, 
+      roomId, 
+      startTime, 
+      endTime, 
+      attendees, 
+      description, 
+      equipmentNeeds 
+    } = req.body
+    
+    const updatedFields = {}
+    
+    if (title !== undefined) updatedFields.title = title
+    if (organizer !== undefined) updatedFields.organizer = organizer
+    if (roomId !== undefined) updatedFields.roomId = roomId
+    if (startTime !== undefined) updatedFields.startTime = dayjs(startTime).toISOString()
+    if (endTime !== undefined) updatedFields.endTime = dayjs(endTime).toISOString()
+    if (attendees !== undefined) updatedFields.attendees = attendees
+    if (description !== undefined) updatedFields.description = description
+    if (equipmentNeeds !== undefined) updatedFields.equipmentNeeds = equipmentNeeds
+    
+    const finalBooking = { ...originalBooking, ...updatedFields }
+    
+    const hasTimeOrRoomChanged = 
+      updatedFields.startTime !== undefined || 
+      updatedFields.endTime !== undefined || 
+      updatedFields.roomId !== undefined ||
+      updatedFields.attendees !== undefined ||
+      updatedFields.equipmentNeeds !== undefined
+    
+    if (hasTimeOrRoomChanged) {
+      const validationResult = validation.validateBooking({
+        roomId: finalBooking.roomId,
+        startTime: finalBooking.startTime,
+        endTime: finalBooking.endTime,
+        attendees: finalBooking.attendees,
+        equipmentNeeds: finalBooking.equipmentNeeds
+      }, bookingId, true)
+      
+      console.log('[PUT /api/bookings/:id] 验证结果:', validationResult)
+      
+      if (!validationResult.valid) {
+        const responseData = {
+          success: false,
+          error: validationResult.error,
+          errorCode: validationResult.errorCode
+        }
+        
+        if (validationResult.errorCode === 'TIME_CONFLICT' || validationResult.errorCode === 'CAPACITY_EXCEEDED' || validationResult.errorCode === 'EQUIPMENT_INCOMPATIBLE') {
+          const suggestedRooms = validation.findAvailableRooms(
+            finalBooking.startTime,
+            finalBooking.endTime,
+            finalBooking.attendees || 1,
+            finalBooking.equipmentNeeds || [],
+            finalBooking.roomId
+          )
+          responseData.suggestedRooms = suggestedRooms
+          responseData.conflicts = validationResult.conflicts
+          responseData.missingEquipment = validationResult.missingEquipment
+        }
+        
+        return res.status(400).json(responseData)
+      }
+      
+      if (updatedFields.equipmentNeeds !== undefined) {
+        const originalEquipment = originalBooking.equipmentNeeds || []
+        const newEquipment = updatedFields.equipmentNeeds || []
+        
+        const removedEquipment = originalEquipment.filter(e => !newEquipment.includes(e))
+        const addedEquipment = newEquipment.filter(e => !originalEquipment.includes(e))
+        
+        if (removedEquipment.length > 0) {
+          dataStore.stats.removeEquipmentUsage(removedEquipment)
+        }
+        if (addedEquipment.length > 0) {
+          dataStore.stats.addEquipmentUsage(addedEquipment)
+        }
+      }
+    }
+    
+    const success = dataStore.bookings.update(bookingId, updatedFields)
+    
+    if (success) {
+      if (hasTimeOrRoomChanged) {
+        dataStore.stats.incrementReschedule()
+      }
+      
+      const updatedBooking = dataStore.bookings.getById(bookingId)
+      const room = dataStore.rooms.getById(updatedBooking.roomId)
+      
+      console.log('[PUT /api/bookings/:id] 预约修改成功')
+      res.json({
+        success: true,
+        data: {
+          ...updatedBooking,
+          room
+        },
+        message: '预约修改成功'
+      })
+    } else {
+      res.status(500).json({
+        success: false,
+        error: '修改预约失败，请稍后重试',
+        errorCode: 'UPDATE_FAILED'
+      })
+    }
+  } catch (error) {
+    console.error('[PUT /api/bookings/:id] 错误:', error)
+    res.status(500).json({
+      success: false,
+      error: `服务器内部错误: ${error.message}`,
+      errorCode: 'INTERNAL_ERROR'
+    })
+  }
+})
+
+router.delete('/:id', (req, res) => {
+  try {
+    console.log('[DELETE /api/bookings/:id] 取消预约:', req.params.id)
+    
+    const booking = dataStore.bookings.getById(req.params.id)
+    
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        error: '预约不存在',
+        errorCode: 'BOOKING_NOT_FOUND'
+      })
+    }
+    
+    if (booking.status === 'cancelled') {
+      return res.status(400).json({
+        success: false,
+        error: '该预约已取消',
+        errorCode: 'ALREADY_CANCELLED'
+      })
+    }
+    
+    const now = dayjs()
+    const endTime = dayjs(booking.endTime)
+    
+    if (now.isAfter(endTime)) {
+      return res.status(400).json({
+        success: false,
+        error: '会议已结束，无法取消',
+        errorCode: 'MEETING_ENDED'
+      })
+    }
+    
+    const success = dataStore.bookings.cancel(req.params.id)
+    
+    if (success) {
+      dataStore.stats.incrementCancellation()
+      console.log('[DELETE /api/bookings/:id] 预约已取消')
+      res.json({
+        success: true,
+        message: '预约已取消'
+      })
+    } else {
+      res.status(500).json({
+        success: false,
+        error: '取消预约失败，请稍后重试',
+        errorCode: 'CANCEL_FAILED'
+      })
+    }
+  } catch (error) {
+    console.error('[DELETE /api/bookings/:id] 错误:', error)
+    res.status(500).json({
+      success: false,
+      error: `服务器内部错误: ${error.message}`,
+      errorCode: 'INTERNAL_ERROR'
     })
   }
 })
