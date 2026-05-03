@@ -511,4 +511,141 @@ router.get('/week/timeline', (req, res) => {
   }
 })
 
+router.get('/export/csv', (req, res) => {
+  try {
+    console.log('[GET /api/bookings/export/csv] 导出预约数据到CSV')
+    
+    let bookings = dataStore.bookings.getAll()
+    
+    const { roomId, startDate, endDate, status, equipmentNeed, weekStart } = req.query
+    
+    if (weekStart) {
+      const start = dayjs(weekStart).startOf('day')
+      const end = start.add(6, 'day').endOf('day')
+      bookings = bookings.filter(b => {
+        const bookingStart = dayjs(b.startTime)
+        const bookingEnd = dayjs(b.endTime)
+        return bookingStart.isBefore(end) && bookingEnd.isAfter(start)
+      })
+    }
+    
+    if (startDate) {
+      const start = dayjs(startDate).startOf('day')
+      bookings = bookings.filter(b => {
+        const bookingStart = dayjs(b.startTime)
+        return bookingStart.isSameOrAfter(start)
+      })
+    }
+    
+    if (endDate) {
+      const end = dayjs(endDate).endOf('day')
+      bookings = bookings.filter(b => {
+        const bookingEnd = dayjs(b.endTime)
+        return bookingEnd.isSameOrBefore(end)
+      })
+    }
+    
+    if (roomId) {
+      bookings = bookings.filter(b => b.roomId === roomId)
+    }
+    
+    if (status) {
+      bookings = bookings.filter(b => b.status === status)
+    }
+    
+    if (equipmentNeed) {
+      const needs = equipmentNeed.split(',')
+      bookings = bookings.filter(b => {
+        if (!b.equipmentNeeds || b.equipmentNeeds.length === 0) return false
+        return needs.some(need => b.equipmentNeeds.includes(need))
+      })
+    }
+    
+    bookings = bookings.sort((a, b) => 
+      dayjs(a.startTime).valueOf() - dayjs(b.startTime).valueOf()
+    )
+    
+    const rooms = dataStore.rooms.getAll()
+    const roomMap = {}
+    rooms.forEach(r => { roomMap[r.id] = r })
+    
+    const statusMap = {
+      'active': '有效',
+      'cancelled': '已取消'
+    }
+    
+    const escapeCSV = (value) => {
+      if (value === null || value === undefined) return ''
+      const str = String(value)
+      if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+        return '"' + str.replace(/"/g, '""') + '"'
+      }
+      return str
+    }
+    
+    const getStatusText = (booking) => {
+      if (booking.status === 'cancelled') return '已取消'
+      
+      const now = dayjs()
+      const startTime = dayjs(booking.startTime)
+      const endTime = dayjs(booking.endTime)
+      
+      if (now.isBefore(startTime)) return '待开始'
+      if (now.isAfter(endTime)) return '已完成'
+      return '进行中'
+    }
+    
+    const headers = [
+      '会议主题',
+      '预约人',
+      '会议室',
+      '开始时间',
+      '结束时间',
+      '人数',
+      '设备需求',
+      '预约状态',
+      '会议描述'
+    ]
+    
+    const rows = bookings.map(booking => {
+      const room = roomMap[booking.roomId]
+      return [
+        escapeCSV(booking.title),
+        escapeCSV(booking.organizer),
+        escapeCSV(room?.name || '未知'),
+        escapeCSV(dayjs(booking.startTime).format('YYYY-MM-DD HH:mm')),
+        escapeCSV(dayjs(booking.endTime).format('YYYY-MM-DD HH:mm')),
+        escapeCSV(booking.attendees),
+        escapeCSV((booking.equipmentNeeds || []).join('、')),
+        escapeCSV(getStatusText(booking)),
+        escapeCSV(booking.description || '')
+      ]
+    })
+    
+    const csvContent = [
+      headers.join(','),
+      ...rows.map(row => row.join(','))
+    ].join('\n')
+    
+    const exportDate = dayjs().format('YYYYMMDD')
+    const fileName = `会议室预约安排_${exportDate}.csv`
+    
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8')
+    res.setHeader('Content-Disposition', `attachment; filename=${encodeURIComponent(fileName)}`)
+    res.setHeader('Pragma', 'no-cache')
+    res.setHeader('Expires', '0')
+    
+    res.write('\uFEFF')
+    res.send(csvContent)
+    
+  } catch (error) {
+    console.error('[GET /api/bookings/export/csv] 错误:', error)
+    res.status(500).json({
+      success: false,
+      error: `导出失败: ${error.message}`,
+      errorCode: 'EXPORT_FAILED'
+    })
+  }
+})
+
 module.exports = router

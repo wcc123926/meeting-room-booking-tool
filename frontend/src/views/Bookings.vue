@@ -90,6 +90,17 @@
             <el-icon><Refresh /></el-icon>
             重置
           </el-button>
+          <el-divider direction="vertical" />
+          <el-button 
+            type="primary" 
+            size="large" 
+            :icon="Download"
+            :loading="exporting"
+            @click="handleExportBookings"
+            plain
+          >
+            导出
+          </el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -390,7 +401,8 @@ import {
   Clock, 
   View, 
   Delete,
-  Edit
+  Edit,
+  Download
 } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 
@@ -409,6 +421,8 @@ const filterForm = ref({
   status: '',
   equipmentNeed: ''
 })
+
+const exporting = ref(false)
 
 const allEquipmentOptions = computed(() => {
   const equipment = new Set()
@@ -461,6 +475,48 @@ const resetFilters = () => {
     equipmentNeed: ''
   }
   loadBookings()
+}
+
+const handleExportBookings = async () => {
+  exporting.value = true
+  
+  try {
+    const params = {}
+    
+    if (filterForm.value.roomId) {
+      params.roomId = filterForm.value.roomId
+    }
+    
+    if (filterForm.value.date) {
+      params.startDate = filterForm.value.date
+      params.endDate = filterForm.value.date
+    }
+    
+    if (filterForm.value.status) {
+      params.status = filterForm.value.status
+    }
+    
+    if (filterForm.value.equipmentNeed) {
+      params.equipmentNeed = filterForm.value.equipmentNeed
+    }
+    
+    if (bookings.value.length === 0) {
+      ElMessage.warning('当前筛选条件下没有预约数据，无需导出')
+      return
+    }
+    
+    const result = await bookingApi.exportCSV(params)
+    
+    if (result.success) {
+      ElMessage.success(`导出成功，共 ${bookings.value.length} 条记录`)
+    }
+  } catch (error) {
+    console.error('导出失败:', error)
+    const errMsg = error?.error || '导出失败，请稍后重试'
+    ElMessage.error(errMsg)
+  } finally {
+    exporting.value = false
+  }
 }
 
 const goToCreateBooking = () => {

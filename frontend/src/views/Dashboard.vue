@@ -267,6 +267,19 @@
                 :value="equip"
               />
             </el-select>
+            
+            <el-divider direction="vertical" />
+            
+            <el-button 
+              type="primary" 
+              size="small" 
+              :icon="Download"
+              :loading="exporting"
+              @click="handleExportBookings"
+              plain
+            >
+              导出
+            </el-button>
           </div>
         </div>
       </template>
@@ -434,7 +447,8 @@ import {
   TrendCharts,
   Menu,
   Document,
-  Box
+  Box,
+  Download
 } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import { statsApi, roomApi, bookingApi } from '../api'
@@ -497,6 +511,8 @@ const listFilter = ref({
   status: '',
   equipmentNeed: ''
 })
+
+const exporting = ref(false)
 
 const editDialogVisible = ref(false)
 const editingBooking = ref(null)
@@ -569,6 +585,47 @@ const refreshAll = async () => {
     timelineRef.value.refresh()
   }
   ElMessage.success('数据已刷新')
+}
+
+const handleExportBookings = async () => {
+  exporting.value = true
+  
+  try {
+    const params = {}
+    
+    if (listFilter.value.roomId) {
+      params.roomId = listFilter.value.roomId
+    }
+    
+    if (listFilter.value.status) {
+      params.status = listFilter.value.status
+    }
+    
+    if (listFilter.value.equipmentNeed) {
+      params.equipmentNeed = listFilter.value.equipmentNeed
+    }
+    
+    if (weekStats.value.weekStart) {
+      params.weekStart = weekStats.value.weekStart
+    }
+    
+    if (bookings.value.length === 0) {
+      ElMessage.warning('当前筛选条件下没有预约数据，无需导出')
+      return
+    }
+    
+    const result = await bookingApi.exportCSV(params)
+    
+    if (result.success) {
+      ElMessage.success(`导出成功，共 ${bookings.value.length} 条记录`)
+    }
+  } catch (error) {
+    console.error('导出失败:', error)
+    const errMsg = error?.error || '导出失败，请稍后重试'
+    ElMessage.error(errMsg)
+  } finally {
+    exporting.value = false
+  }
 }
 
 const handleBookingUpdated = () => {
