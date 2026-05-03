@@ -207,66 +207,57 @@
           </template>
         </el-table-column>
         
-        <el-table-column label="操作" width="240" align="center">
+        <el-table-column label="操作" width="220" align="center">
           <template #default="scope">
-            <el-button 
-              type="primary" 
-              size="default" 
-              :icon="View"
-              @click="viewBooking(scope.row)"
-            >
-              详情
-            </el-button>
-            
-            <el-tooltip 
-              v-if="scope.row.status === 'active'"
-              :content="getCancelTooltipText(scope.row)"
-              placement="top"
-              :disabled="canEdit(scope.row)"
-            >
-              <el-button
-                v-if="canEdit(scope.row)"
-                type="warning"
-                size="default"
-                :icon="Edit"
-                @click="editBooking(scope.row)"
+            <div class="action-buttons">
+              <el-tooltip content="查看详情" placement="top">
+                <el-button 
+                  type="primary" 
+                  size="small" 
+                  :icon="View"
+                  @click="viewBooking(scope.row)"
+                  text
+                >
+                  详情
+                </el-button>
+              </el-tooltip>
+              
+              <el-tooltip 
+                :content="canEdit(scope.row) ? '修改预约' : getCancelTooltipText(scope.row)"
+                placement="top"
+                :disabled="canEdit(scope.row)"
+                v-if="scope.row.status === 'active'"
               >
-                修改
-              </el-button>
-              <el-button
-                v-else
-                type="info"
-                size="default"
-                disabled
+                <el-button
+                  :type="canEdit(scope.row) ? 'warning' : 'info'"
+                  size="small"
+                  :icon="Edit"
+                  :disabled="!canEdit(scope.row)"
+                  @click="editBooking(scope.row)"
+                  text
+                >
+                  修改
+                </el-button>
+              </el-tooltip>
+              
+              <el-tooltip 
+                :content="canCancel(scope.row) ? '取消预约' : getCancelTooltipText(scope.row)"
+                placement="top"
+                :disabled="canCancel(scope.row)"
+                v-if="scope.row.status === 'active'"
               >
-                修改
-              </el-button>
-            </el-tooltip>
-            
-            <el-tooltip 
-              v-if="scope.row.status === 'active'"
-              :content="getCancelTooltipText(scope.row)"
-              placement="top"
-              :disabled="canCancel(scope.row)"
-            >
-              <el-button
-                v-if="canCancel(scope.row)"
-                type="danger"
-                size="default"
-                :icon="Delete"
-                @click="cancelBooking(scope.row)"
-              >
-                取消
-              </el-button>
-              <el-button
-                v-else
-                type="info"
-                size="default"
-                disabled
-              >
-                取消
-              </el-button>
-            </el-tooltip>
+                <el-button
+                  :type="canCancel(scope.row) ? 'danger' : 'info'"
+                  size="small"
+                  :icon="Delete"
+                  :disabled="!canCancel(scope.row)"
+                  @click="cancelBooking(scope.row)"
+                  text
+                >
+                  取消
+                </el-button>
+              </el-tooltip>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -776,5 +767,18 @@ onMounted(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.action-buttons {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+
+.action-buttons .el-button {
+  padding: 4px 6px;
+  min-height: 28px;
 }
 </style>
