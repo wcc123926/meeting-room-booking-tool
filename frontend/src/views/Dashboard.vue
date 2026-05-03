@@ -365,57 +365,44 @@
           </template>
         </el-table-column>
         
-        <el-table-column label="操作" width="180" align="center">
+        <el-table-column label="操作" width="160" align="center">
           <template #default="scope">
-            <el-tooltip 
-              v-if="scope.row.status === 'active'"
-              :content="getEditTooltipText(scope.row)"
-              placement="top"
-              :disabled="canEditBooking(scope.row)"
-            >
-              <el-button
-                v-if="canEditBooking(scope.row)"
-                type="primary"
-                size="small"
-                :icon="Edit"
-                @click="handleEditBooking(scope.row)"
+            <div class="action-buttons">
+              <el-tooltip 
+                :content="canEditBooking(scope.row) ? '修改预约' : getEditTooltipText(scope.row)"
+                placement="top"
+                :disabled="canEditBooking(scope.row)"
               >
-                修改
-              </el-button>
-              <el-button
-                v-else
-                type="info"
-                size="small"
-                disabled
+                <el-button
+                  :type="canEditBooking(scope.row) ? 'primary' : 'info'"
+                  size="small"
+                  :icon="Edit"
+                  :disabled="!canEditBooking(scope.row)"
+                  @click="handleEditBooking(scope.row)"
+                  text
+                >
+                  修改
+                </el-button>
+              </el-tooltip>
+              
+              <el-tooltip 
+                :content="canCancelBooking(scope.row) ? '取消预约' : getCancelTooltipText(scope.row)"
+                placement="top"
+                :disabled="canCancelBooking(scope.row)"
               >
-                修改
-              </el-button>
-            </el-tooltip>
-            
-            <el-tooltip 
-              v-if="scope.row.status === 'active'"
-              :content="getCancelTooltipText(scope.row)"
-              placement="top"
-              :disabled="canCancelBooking(scope.row)"
-            >
-              <el-button
-                v-if="canCancelBooking(scope.row)"
-                type="danger"
-                size="small"
-                :icon="Delete"
-                @click="handleCancelBooking(scope.row)"
-              >
-                取消
-              </el-button>
-              <el-button
-                v-else
-                type="info"
-                size="small"
-                disabled
-              >
-                取消
-              </el-button>
-            </el-tooltip>
+                <el-button
+                  :type="canCancelBooking(scope.row) ? 'danger' : 'info'"
+                  size="small"
+                  :icon="Delete"
+                  :disabled="!canCancelBooking(scope.row)"
+                  @click="handleCancelBooking(scope.row)"
+                  text
+                  v-if="scope.row.status === 'active'"
+                >
+                  取消
+                </el-button>
+              </el-tooltip>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -1124,5 +1111,18 @@ onMounted(() => {
 
 :deep(.booking-row-cancelled:hover > td) {
   background-color: #ebeef5 !important;
+}
+
+.action-buttons {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.action-buttons .el-button {
+  padding: 4px 8px;
+  min-height: 28px;
 }
 </style>
