@@ -63,6 +63,24 @@
           </el-select>
         </el-form-item>
         
+        <el-form-item label="设备需求" class="filter-item">
+          <el-select
+            v-model="filterForm.equipmentNeed"
+            placeholder="全部设备"
+            clearable
+            style="width: 200px"
+            size="large"
+            @change="loadBookings"
+          >
+            <el-option
+              v-for="equip in allEquipmentOptions"
+              :key="equip"
+              :label="equip"
+              :value="equip"
+            />
+          </el-select>
+        </el-form-item>
+        
         <el-form-item class="filter-item">
           <el-button type="primary" size="large" @click="loadBookings">
             <el-icon><Search /></el-icon>
@@ -154,6 +172,32 @@
           </template>
         </el-table-column>
         
+        <el-table-column label="设备需求" min-width="180">
+          <template #default="scope">
+            <div v-if="scope.row.equipmentNeeds?.length" class="equipment-tags">
+              <el-tag 
+                v-for="(equip, idx) in scope.row.equipmentNeeds.slice(0, 3)" 
+                :key="idx"
+                size="small"
+                type="success"
+                effect="plain"
+                class="mr-4"
+              >
+                {{ equip }}
+              </el-tag>
+              <el-tag 
+                v-if="scope.row.equipmentNeeds.length > 3"
+                size="small"
+                type="info"
+                effect="plain"
+              >
+                +{{ scope.row.equipmentNeeds.length - 3 }}
+              </el-tag>
+            </div>
+            <span v-else class="no-equipment">无</span>
+          </template>
+        </el-table-column>
+        
         <el-table-column label="状态" width="110" align="center">
           <template #default="scope">
             <el-tag :type="getStatusType(scope.row)" size="default" effect="light">
@@ -162,7 +206,7 @@
           </template>
         </el-table-column>
         
-        <el-table-column label="操作" width="180" fixed="right" align="center">
+        <el-table-column label="操作" width="260" fixed="right" align="center">
           <template #default="scope">
             <el-button 
               type="primary" 
@@ -172,6 +216,31 @@
             >
               详情
             </el-button>
+            
+            <el-tooltip 
+              v-if="scope.row.status === 'active'"
+              :content="getCancelTooltipText(scope.row)"
+              placement="top"
+              :disabled="canEdit(scope.row)"
+            >
+              <el-button
+                v-if="canEdit(scope.row)"
+                type="warning"
+                size="default"
+                :icon="Edit"
+                @click="editBooking(scope.row)"
+              >
+                修改
+              </el-button>
+              <el-button
+                v-else
+                type="info"
+                size="default"
+                disabled
+              >
+                修改
+              </el-button>
+            </el-tooltip>
             
             <el-tooltip 
               v-if="scope.row.status === 'active'"
@@ -269,16 +338,41 @@
               {{ getStatusText(currentBooking) }}
             </el-tag>
           </el-descriptions-item>
+          <el-descriptions-item label="设备需求" v-if="currentBooking.equipmentNeeds?.length">
+            <div class="equipment-list-detail">
+              <el-tag 
+                v-for="(equip, idx) in currentBooking.equipmentNeeds" 
+                :key="idx"
+                size="small"
+                type="success"
+                effect="plain"
+                class="mr-8"
+              >
+                {{ equip }}
+              </el-tag>
+            </div>
+          </el-descriptions-item>
           <el-descriptions-item label="会议描述" v-if="currentBooking.description">
             <span class="detail-description">{{ currentBooking.description || '无' }}</span>
           </el-descriptions-item>
           <el-descriptions-item label="取消时间" v-if="currentBooking.cancelledAt">
             <span class="detail-cancelled-time">{{ formatDateTime(currentBooking.cancelledAt) }}</span>
           </el-descriptions-item>
+          <el-descriptions-item label="修改时间" v-if="currentBooking.updatedAt && currentBooking.updatedAt !== currentBooking.createdAt">
+            <span class="detail-time">{{ formatDateTime(currentBooking.updatedAt) }}</span>
+          </el-descriptions-item>
         </el-descriptions>
       </div>
       <template #footer>
         <el-button size="large" @click="detailDialogVisible = false">关闭</el-button>
+        <el-button
+          v-if="currentBooking?.status === 'active' && canEdit(currentBooking)"
+          type="warning"
+          size="large"
+          @click="editBooking(currentBooking); detailDialogVisible = false"
+        >
+          修改预约
+        </el-button>
         <el-button
           v-if="currentBooking?.status === 'active' && canCancel(currentBooking)"
           type="danger"
@@ -293,7 +387,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { bookingApi, roomApi } from '../api'
@@ -303,9 +397,12 @@ import {
   Refresh, 
   Clock, 
   View, 
-  Delete 
+  Delete,
+  Edit
 } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
+
+const emit = defineEmits(['edit-booking'])
 
 const router = useRouter()
 const loading = ref(false)
@@ -317,7 +414,19 @@ const currentBooking = ref(null)
 const filterForm = ref({
   roomId: '',
   date: '',
-  status: ''
+  status: '',
+  equipmentNeed: ''
+})
+
+const allEquipmentOptions = computed(() => {
+  const equipment = new Set()
+  rooms.value.forEach(room => {
+    room.equipment?.forEach(e => equipment.add(e))
+  })
+  bookings.value.forEach(booking => {
+    booking.equipmentNeeds?.forEach(e => equipment.add(e))
+  })
+  return Array.from(equipment).sort()
 })
 
 const loadRooms = async () => {
@@ -338,6 +447,7 @@ const loadBookings = async () => {
     if (filterForm.value.roomId) params.roomId = filterForm.value.roomId
     if (filterForm.value.date) params.date = filterForm.value.date
     if (filterForm.value.status) params.status = filterForm.value.status
+    if (filterForm.value.equipmentNeed) params.equipmentNeed = filterForm.value.equipmentNeed
 
     const response = await bookingApi.getAll(params)
     if (response.data.success) {
@@ -355,7 +465,8 @@ const resetFilters = () => {
   filterForm.value = {
     roomId: '',
     date: '',
-    status: ''
+    status: '',
+    equipmentNeed: ''
   }
   loadBookings()
 }
@@ -367,6 +478,17 @@ const goToCreateBooking = () => {
 const viewBooking = (booking) => {
   currentBooking.value = booking
   detailDialogVisible.value = true
+}
+
+const canEdit = (booking) => {
+  if (!booking || booking.status === 'cancelled') return false
+  const now = dayjs()
+  const startTime = dayjs(booking.startTime)
+  return now.isBefore(startTime)
+}
+
+const editBooking = (booking) => {
+  emit('edit-booking', booking)
 }
 
 const cancelBooking = async (booking) => {
@@ -632,5 +754,31 @@ onMounted(() => {
 
 :deep(.booking-row-cancelled:hover > td) {
   background-color: #ebeef5 !important;
+}
+
+.equipment-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.mr-4 {
+  margin-right: 4px;
+}
+
+.mr-8 {
+  margin-right: 8px;
+}
+
+.no-equipment {
+  font-size: 13px;
+  color: #c0c4cc;
+}
+
+.equipment-list-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 </style>

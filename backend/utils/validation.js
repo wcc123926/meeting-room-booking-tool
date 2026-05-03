@@ -1,8 +1,8 @@
 const dayjs = require('dayjs')
 const dataStore = require('./dataStore')
 
-function validateBooking(bookingData) {
-  const { roomId, startTime, endTime, attendees } = bookingData
+function validateBooking(bookingData, excludeBookingId = null) {
+  const { roomId, startTime, endTime, attendees, equipmentNeeds } = bookingData
   
   const room = dataStore.rooms.getById(roomId)
   if (!room) {
@@ -64,7 +64,17 @@ function validateBooking(bookingData) {
     }
   }
 
-  const conflicts = checkTimeConflict(roomId, start, end)
+  const equipmentCheck = checkEquipmentCompatibility(room, equipmentNeeds)
+  if (!equipmentCheck.compatible) {
+    return {
+      valid: false,
+      error: `会议室 \"${room.name}\" 缺少以下设备：${equipmentCheck.missingEquipment.join('、')}`,
+      errorCode: 'EQUIPMENT_INCOMPATIBLE',
+      missingEquipment: equipmentCheck.missingEquipment
+    }
+  }
+
+  const conflicts = checkTimeConflict(roomId, start, end, excludeBookingId)
   if (conflicts.length > 0) {
     dataStore.stats.incrementConflict()
     return {
@@ -78,12 +88,27 @@ function validateBooking(bookingData) {
   return { valid: true }
 }
 
-function checkTimeConflict(roomId, start, end) {
+function checkEquipmentCompatibility(room, equipmentNeeds) {
+  if (!equipmentNeeds || equipmentNeeds.length === 0) {
+    return { compatible: true, missingEquipment: [] }
+  }
+  
+  const roomEquipment = room.equipment || []
+  const missingEquipment = equipmentNeeds.filter(need => !roomEquipment.includes(need))
+  
+  return {
+    compatible: missingEquipment.length === 0,
+    missingEquipment
+  }
+}
+
+function checkTimeConflict(roomId, start, end, excludeBookingId = null) {
   const bookings = dataStore.bookings.getAll()
   
   return bookings.filter(booking => {
     if (booking.status === 'cancelled') return false
     if (booking.roomId !== roomId) return false
+    if (excludeBookingId && booking.id === excludeBookingId) return false
 
     const bookingStart = dayjs(booking.startTime)
     const bookingEnd = dayjs(booking.endTime)
@@ -96,6 +121,43 @@ function checkTimeConflict(roomId, start, end) {
     startTime: booking.startTime,
     endTime: booking.endTime
   }))
+}
+
+function findAvailableRooms(startTime, endTime, attendees = 1, equipmentNeeds = [], currentRoomId = null) {
+  const start = dayjs(startTime)
+  const end = dayjs(endTime)
+  const rooms = dataStore.rooms.getAll()
+  
+  const availableRooms = rooms.filter(room => {
+    if (currentRoomId && room.id === currentRoomId) return false
+    
+    if (attendees > room.capacity) return false
+    
+    const equipmentCheck = checkEquipmentCompatibility(room, equipmentNeeds)
+    if (!equipmentCheck.compatible) return false
+    
+    const conflicts = checkTimeConflict(room.id, start, end)
+    return conflicts.length === 0
+  })
+  
+  return availableRooms.sort((a, b) => {
+    const scoreA = getRoomMatchScore(a, attendees, equipmentNeeds)
+    const scoreB = getRoomMatchScore(b, attendees, equipmentNeeds)
+    return scoreB - scoreA
+  })
+}
+
+function getRoomMatchScore(room, attendees, equipmentNeeds) {
+  let score = 0
+  
+  const capacityGap = room.capacity - attendees
+  if (capacityGap >= 0 && capacityGap <= 5) score += 20
+  else if (capacityGap >= 0) score += 10
+  
+  const equipmentMatch = equipmentNeeds ? equipmentNeeds.filter(e => room.equipment.includes(e)).length : 0
+  score += equipmentMatch * 10
+  
+  return score
 }
 
 function getRoomSlots(roomId, date) {
@@ -168,5 +230,7 @@ function getRoomSlots(roomId, date) {
 module.exports = {
   validateBooking,
   checkTimeConflict,
+  checkEquipmentCompatibility,
+  findAvailableRooms,
   getRoomSlots
 }
